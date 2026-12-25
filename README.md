@@ -25,3 +25,9 @@ The workflow is instruction-driven, not a hard model-enforcement hook or API-cos
 - [Memory and project instructions](https://code.claude.com/docs/en/memory)
 
 No affiliation with Anthropic. Model aliases resolve according to the installed Claude Code version and provider.
+
+## v1.1 improvements
+
+Only necessary stages are delegated; one worker by default, with parallelism reserved for independent work. The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
+
+Run the installer regression suite with `python3 -m unittest discover -s tests -v`. Check /tasks for actual worker models; forced subagent-model or project overrides can change routing.

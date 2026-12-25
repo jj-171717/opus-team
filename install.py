@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install only the Opus Team user-level skill, agents and default guidance."""
 import argparse
+import hashlib
 import datetime
 import json
 import os
@@ -9,6 +10,114 @@ import shutil
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
+TEAM = 'opus-team'
+V1_HASHES = {'skills/opus-team/SKILL.md': '280572d113748fc16295bbb2c97639e98652fa90b91f193310626f3d787b0da7', 'agents/opus-team-haiku.md': '1fa4b4c7f3000d27bfe7919b4077843bdd195c51f07f38377df4f348b3eeec84', 'agents/opus-team-review.md': '8db0ee62495954c4ec6409dceb5c45359fe6242191e9500e8e510de31e5c1c4c', 'agents/opus-team-sonnet.md': 'e363212193559784275b2d94fb559db738a3e631f23f2930257dfe25265e7a28'}
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def validate_path(path):
+    if any(p.is_symlink() for p in (path, *path.parents)):
+        raise ValueError(f"Refusing linked path: {path}")
+    if path.exists() and not path.is_file():
+        raise ValueError(f"Expected a regular file: {path}")
+    for parent in path.parents:
+        if parent.exists() and not parent.is_dir():
+            raise ValueError(f"Expected a directory: {parent}")
+
+def managed_changes(home, mapping):
+    manifest = home / (TEAM + "-manifest.json")
+    validate_path(manifest)
+    prior = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+    if not isinstance(prior, dict) or (prior and (prior.get("schema") != 1 or not isinstance(prior.get("files"), dict))):
+        raise ValueError("Invalid team manifest")
+    previous = prior.get("files", {})
+    new = {}
+    changes = {}
+    for dest, src in mapping.items():
+        validate_path(dest)
+        key = src.relative_to(ROOT).as_posix()
+        data = src.read_bytes()
+        new[key] = digest(data)
+        if dest.exists():
+            old = dest.read_bytes()
+            if old != data:
+                if digest(old) not in (previous.get(key), V1_HASHES.get(key)):
+                    raise ValueError(f"Locally customized or unknown file: {dest}")
+                changes[dest] = data
+        else:
+            changes[dest] = data
+    record = (json.dumps({"schema": 1, "files": new}, indent=2, sort_keys=True) + "\n").encode()
+    if not manifest.exists() or manifest.read_bytes() != record:
+        changes[manifest] = record
+    return changes
+
+def atomic_write(path, data, mode):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as fp:
+        tmp = Path(fp.name)
+        fp.write(data)
+    try:
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+def apply_changes(home, changes, dry_run):
+    # Preflight every target including the backup parent. Snapshot before writes.
+    base = home / (TEAM + "-backups")
+    validate_path(base / "check-file")
+    originals = {}
+    for p in changes:
+        validate_path(p)
+        originals[p] = (p.read_bytes(), p.stat().st_mode & 0o777) if p.exists() else (None, 0o600)
+    if not changes:
+        print(TEAM + " already installed; no changes.")
+        return
+    for p in changes:
+        print(("Would update " if dry_run else "Update ") + str(p))
+    if dry_run:
+        return
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup = base / stamp
+    # Backup file names mirror the Codex or Claude home, and external skill paths
+    # are kept in a separate numbered slot. This directory is private.
+    backup.mkdir(parents=True, mode=0o700)
+    for i, (p, (data, mode)) in enumerate(originals.items()):
+        if data is not None:
+            saved = backup / p.relative_to(home) if p.is_relative_to(home) else backup / "external" / str(i) / p.name
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, saved)
+    journal = []
+    try:
+        for p, data in changes.items():
+            previous, mode = originals[p]
+            # Detect concurrent edits made after snapshot, before replacement.
+            validate_path(p)
+            if (p.read_bytes() if p.exists() else None) != previous:
+                raise ValueError(f"File changed during installation: {p}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(p, data, mode)
+            journal.append(p)
+    except (OSError, ValueError):
+        failed = []
+        for p in reversed(journal):
+            previous, mode = originals[p]
+            try:
+                # Do not silently overwrite an outside edit after our write.
+                if not p.exists() or p.read_bytes() != changes[p]:
+                    raise OSError("File no longer matches installer output")
+                if previous is None:
+                    p.unlink()
+                else:
+                    atomic_write(p, previous, mode)
+            except OSError:
+                failed.append(str(p))
+        if failed:
+            raise OSError(f"Rollback incomplete: {failed}; backup: {backup}")
+        print(f"Rolled back written files. Backup: {backup}")
+        raise
+    print(f"Installed. Backup directory: {backup}\nStart a fresh session to verify.")
+
 START = "<!-- opus-team:begin -->"
 END = "<!-- opus-team:end -->"
 BLOCK = f"""{START}
@@ -19,14 +128,9 @@ For substantial work in Claude Code, use the opus-team skill: Opus leads plannin
 def install(home: Path, keep_model: bool, dry_run: bool) -> None:
     home = home.expanduser().absolute()
     mappings = {home / "skills/opus-team/SKILL.md": ROOT / "skills/opus-team/SKILL.md"}
-    mappings.update({home / "agents" / p.name: p for p in (ROOT / "agents").glob("*.md")})
-    changes = {}
-    for dest, src in mappings.items():
-        data = src.read_bytes()
-        if dest.exists() and dest.read_bytes() != data:
-            raise ValueError(f"Existing different file: {dest}; review before installing")
-        if not dest.exists():
-            changes[dest] = data
+    for role in ("opus-team-haiku", "opus-team-sonnet", "opus-team-review"):
+        mappings[home / "agents" / f"{role}.md"] = ROOT / "agents" / f"{role}.md"
+    changes = managed_changes(home, mappings)
     guide = home / "CLAUDE.md"
     old = guide.read_text(encoding="utf-8") if guide.exists() else ""
     if START in old or END in old:
@@ -42,40 +146,12 @@ def install(home: Path, keep_model: bool, dry_run: bool) -> None:
         config = json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}
         if not isinstance(config, dict):
             raise ValueError("Existing settings.json is not a JSON object")
+        if config.get("env", {}).get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE") or os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE"):
+            print("Warning: forced subagent model may override the team roles. Verify /tasks.")
         if config.get("model") != "opus":
             config["model"] = "opus"
             changes[settings] = (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode()
-    for dest in changes:
-        if dest.is_symlink() or any(p.is_symlink() for p in dest.parents if p == home or home in p.parents):
-            raise ValueError(f"Refusing to edit a symbolic link: {dest}")
-    if not changes:
-        print("Opus Team already installed; no changes.")
-        return
-    for dest in changes:
-        print(("Would update " if dry_run else "Update ") + str(dest))
-    if dry_run:
-        return
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    backup = home / "opus-team-backups" / stamp
-    # Back up before any writes. Keep backups private (settings may contain secrets).
-    backup.mkdir(parents=True, mode=0o700)
-    for dest in changes:
-        if dest.exists():
-            saved = backup / dest.relative_to(home)
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(dest, saved)
-    for dest, data in changes.items():
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        mode = dest.stat().st_mode & 0o777 if dest.exists() else 0o600
-        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as fp:
-            tmp = Path(fp.name)
-            fp.write(data)
-        try:
-            os.chmod(tmp, mode)
-            os.replace(tmp, dest)
-        finally:
-            tmp.unlink(missing_ok=True)
-    print(f"Installed. Backup directory: {backup}\nRestart Claude Code to verify.")
+    apply_changes(home, changes, dry_run)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
