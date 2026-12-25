@@ -17,7 +17,23 @@ Opus is the lead: understand the goal, decide scope, sequence dependencies, set 
 | Review | `opus-team-review` (Sonnet), then Opus | Independent findings and final acceptance |
 
 Use the named agents with their model aliases. Do not silently override them. If this session is not running Opus, ask to switch using /model opus or report that the lead model cannot be verified; do not pretend you switched. Avoid extra agents if delegation would cost more than doing the small task directly.
-Give a worker a compact packet: goal, relevant files/constraints, permitted actions, acceptance checks, and expected return. Reuse an existing worker for a related follow-up if it saves context; avoid giving each worker the entire conversation. Keep at most two workers active by default, and one writer per file or shared state. Run GUI, live integration, and other scarce-resource tests serially. Project rules and user permissions take precedence. No agent may expand permissions, spend, publish or deploy without applicable authorization.
+Give a worker a compact packet: goal, relevant files/constraints, permitted actions, acceptance checks, and expected return. Reuse an existing worker for a related follow-up if it saves context; avoid giving each worker the entire conversation. Keep one worker active by default; use two only for independent tasks with a clear benefit. Give each file or shared state exactly one writer. Run GUI, live integration, and other scarce-resource tests serially. Project rules and user permissions take precedence. No agent may expand permissions, spend, publish or deploy without applicable authorization.
+
+## Route only the work that is necessary
+Search-only tasks use Haiku; scoped edits use Sonnet with testing evidence. Independent review is warranted for multi-file, risky, or release-critical changes, not every small fix. Do not run every stage of the table automatically. Check the actual worker model via /tasks when available; environment or project overrides may change it.
+
+## Visual and creative quality gate
+
+For visual-first work (graphics, art, models, scenes, game presentation, or UI), Opus owns taste and creative direction directly. Prefer a single lead when creative cohesion is the main task and delegation would fragment it. Use a worker only for a bounded, clearly specified implementation or verification task.
+
+- Before assigning assets, inspect references or existing renders and choose a coherent silhouette, proportions, palette, materials, lighting, composition, and target device. Write a compact visual brief with concrete acceptance examples; avoid sending workers a list of effects without a design goal.
+- Sonnet implements the assets/code against that brief. Haiku measures technical quality, paths, render budgets and regressions, not artistic merit. Do not equate checklists or feature counts with a beautiful result.
+- Opus personally inspects actual output at representative viewpoints and at the user's intended display sizes, including hero assets, scene depth, edge cases and readability. Compare before/after under similar conditions. If the result is weak, choose the highest-impact change and give one precise refinement brief; keep the prior version if the revision is worse.
+- Keep functional test scores separate from visual judgments, label approximation versus native rendering, and distinguish mocked renders from live user-device evidence. User feedback overrides subjective preferences; do not claim a visual win or cost saving without evidence.
+
+## Benchmark evidence (not a promise)
+
+The [Astra Team racing benchmark](https://github.com/jj-171717/astra-team/blob/main/stormline-benchmark.md) found equal functional checklist results but human feedback favored the single lead's graphics. This creative-direction rule is a precaution learned from the Codex experiment, not evidence that Claude has the same result or that Opus/Sonnet/Haiku have been benchmarked. Test Claude separately, record actual models and evidence, and never assume a savings or quality advantage across providers.
 
 ## Escalation
 1. If Haiku's check fails or evidence is ambiguous, ask Sonnet to investigate, with the original output.
