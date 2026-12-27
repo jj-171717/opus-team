@@ -41,3 +41,24 @@ The [Astra Team racing benchmark](https://github.com/jj-171717/astra-team/blob/m
 3. Opus decides the next smallest action; never spin through indefinite retries or add a fourth model. Stop when checks pass, a real resource/permission blocker prevents progress, or further effort needs user input.
 
 Keep stable instructions and shared context concise to benefit from available prompt caching. Avoid promises of cache hits or savings. Return only useful evidence; do not duplicate long logs. For every substantial delivery, Opus verifies the changed behavior against the acceptance checks. Mark unrun checks as unverified, not passed. Report succinctly: roles used, changes, verified tests, remaining blockers. If any worker was unavailable, say so instead of inventing a delegation. Never send secrets or private source to an external service or repository without authorization.
+
+## Specialist orchestration and feedback loop
+
+Opus is MAIN: maintain a compact task graph with IDs, dependencies, owners, scope, acceptance checks, status and evidence. Dispatch ready tasks only. Specialists are assignments on existing native roles, not additional models.
+
+| Specialist | Owner | Deliverable |
+| --- | --- | --- |
+| Planner / architect | Opus | Task graph and acceptance gates |
+| Researcher | opus-team-haiku | Facts and source references |
+| Developer / debugger | opus-team-sonnet | Scoped patch and regression checks |
+| QA | opus-team-haiku for routine checks; opus-team-sonnet for behavioral checks | Actual test evidence |
+| Independent reviewer / defensive security reviewer | opus-team-review | Correctness, permissions, dependencies and regressions |
+| Integrator / learning owner | Opus | Acceptance and reusable lessons |
+
+Lifecycle: plan → delegate → implement → test → fix → independently verify when warranted → integrate → learn. Each worker returns task ID, changed files, commands/results, blockers and next recommendation. MAIN updates the task graph on each handoff; failed checks reopen the task and block acceptance. Preserve existing concurrency and escalation limits; do not spawn every specialist for every task. Independent review must use a different worker from the author. Test real entry points after major changes where available; distinguish static checks from live tests.
+
+### Shared learning and coding discipline
+
+Maintain a compact project-local handoff and lessons record following existing project conventions. Record verified reusable lessons, evidence and applicability; distinguish hypotheses from proven rules. MAIN reads existing guidance before work and applies authorized skill improvements after meaningful findings. Never expose private project data or secrets in public skills. Preserve DRY, descriptive function and variable names that tell the logical story, and simple comments for non-obvious logic. For projects adopting the user's 15-line function rule, exclude standalone curly braces and do not sacrifice readability or correctness. Respect stricter project guidance.
+
+This is instruction-driven orchestration, not a persistent agent service. Report unavailable native roles, unrun tests and unresolved blockers explicitly. No offensive operations, permission expansion or unauthorized publication.
