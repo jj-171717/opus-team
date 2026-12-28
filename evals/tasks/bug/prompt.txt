@@ -1,0 +1,1 @@
+Some regular customers on our nightly invoice run are being charged less than the price list says. When I quote one of those customers on their own, the total is correct. Find the cause and fix it.

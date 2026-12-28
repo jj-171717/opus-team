@@ -1,0 +1,8 @@
+Add two options to the expenses command line tool.
+
+--group-by category|month (default: category). Month keys look like 2026-03 and are listed oldest first. Categories keep their current order.
+
+--format text|json (default: text). Text output keeps the current layout for both groupings, and the default output must not change. JSON output is one object shaped like this, with amounts as strings with two decimals and groups in the same order as the text output:
+{"group_by": "category", "groups": [{"key": "food", "total": "12.50"}], "grand_total": "12.50"}
+
+Document both options in the README and add tests for them.

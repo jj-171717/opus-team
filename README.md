@@ -1,6 +1,11 @@
 # Opus Team
 
-A Claude Code skill and three native worker definitions for cost-conscious orchestration. Opus plans and decides, Haiku searches and checks, Sonnet implements and reviews. A failure moves to the next appropriate tier rather than automatically running everything on the most expensive model.
+A Claude Code skill and three helper agents that work like a small team:
+
+- **Opus is the boss.** It writes a checklist, hands out each job and makes the final decision. It does not search, build or test itself, except for visual work, where it owns the look.
+- **Haiku scouts.** The cheapest model searches and runs routine checks.
+- **Sonnet builds.** A separate Sonnet reviews risky or multi-file work.
+- **Every helper starts fresh.** It gets a brief and the notes from earlier jobs, does one job, and hands back its own notes.
 
 ## Install
 
@@ -11,9 +16,9 @@ python3 install.py --dry-run
 python3 install.py
 ```
 
-This installs the skill and workers in the user-level Claude Code configuration, appends a narrowly scoped instruction block to your existing `CLAUDE.md`, and sets the default session model to `opus`. It keeps unrelated settings, backs up files it changes, and refuses to overwrite a differently configured skill or agent. Use `--keep-model` to leave your current model setting unchanged, or `--claude-dir PATH` for a nonstandard configuration directory.
+This installs the skill, the workers and a small safety hook in the user-level Claude Code configuration, appends a narrowly scoped instruction block to your existing `CLAUDE.md`, and sets the default session model to `opus`. It keeps unrelated settings, backs up files it changes, and refuses to overwrite a differently configured skill or agent. Use `--keep-model` to leave your current model setting unchanged, or `--claude-dir PATH` for a nonstandard configuration directory. With a nonstandard directory, also set `CLAUDE_CONFIG_DIR` to it, or the hook cannot be found.
 
-Restart/open Claude Code after installation. Run `/model` to confirm Opus, `/agents` to confirm the worker definitions, and `/opus-team` to explicitly invoke the workflow. For a meaningful live smoke test, ask Claude Code to locate a symbol, propose a small testable change, and review it; inspect `/tasks` while the workers run to verify their assigned model families. Do not run that test on a production checkout. Project, organization, environment or CLI model overrides may take precedence. Existing running chats may need to restart or switch their model. This does not change Claude.ai web chats or cloud sessions on other machines.
+Restart/open Claude Code after installation. Run `/model` to confirm Opus and `/opus-team` to explicitly invoke the workflow. For a meaningful live smoke test, ask Claude Code to locate a symbol, propose a small testable change, and review it; inspect `/tasks` while the workers run to verify their assigned model families. Do not run that test on a production checkout. Project, organization, environment or CLI model overrides may take precedence. Existing running chats may need to restart or switch their model. This does not change Claude.ai web chats or cloud sessions on other machines.
 
 The workflow is instruction-driven, not a hard model-enforcement hook or API-cost guarantee. It uses Claude Code's existing subscription/provider and respects its usage limits; it does not obtain extra quota or enable pay-as-you-go. It avoids unnecessary subagents for trivial work. Actual caching and costs depend on the provider and workload.
 
@@ -26,8 +31,20 @@ The workflow is instruction-driven, not a hard model-enforcement hook or API-cos
 
 No affiliation with Anthropic. Model aliases resolve according to the installed Claude Code version and provider.
 
-## v1.1 improvements
+## Read-only helpers
 
-Only necessary stages are delegated; one worker by default, with parallelism reserved for independent work. The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
+The scout and the reviewer have no edit tools, and a hook blocks common file-changing shell commands such as `rm`, `sed -i`, `git commit` and `>` redirects. Files under `/tmp` are allowed. This guards against accidents. It is not a security sandbox: a script or `python -c` can still write files. The hook needs `python3` on your PATH; without it, commands are not blocked.
 
-Run the installer regression suite with `python3 -m unittest discover -s tests -v`. Check /tasks for actual worker models; forced subagent-model or project overrides can change routing.
+## Does it save usage?
+
+Not measured yet. [evals/](evals/README.md) compares the team with Opus working alone on three small tasks, and records cost, tokens, time and pass or fail. It uses your own Claude usage.
+
+The [racing benchmarks](https://github.com/jj-171717/astra-team#racing-benchmarks) tested Astra Team in Codex, not this skill. The owner preferred the solo graphics in the first round and the team graphics in the rematch.
+
+## Tests and upgrades
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The installer recognizes earlier versions, including the claude.ai copy, keeps files you customized, backs up what it changes, and rolls back if a write fails. Check `/tasks` while helpers run to see their actual models.

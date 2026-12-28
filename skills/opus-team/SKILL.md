@@ -1,64 +1,53 @@
 ---
 name: opus-team
-description: Route multi-step Claude Code work through Opus as lead, Haiku for discovery and mechanical checks, and Sonnet for implementation and verification. Use for substantial coding, debugging, research, testing, and review.
+description: Runs multi-step Claude Code work as a team. Opus plans and decides, Haiku scouts and runs routine checks, and Sonnet builds, tests and reviews, each with a fresh memory and one job. Use for substantial coding, debugging, research, testing or review. Not for quick answers or one-step edits.
 ---
 
 # Opus Team
 
-Default for substantial work. Handle quick answers and trivial one-step tasks directly.
-Opus is the lead: understand the goal, decide scope, sequence dependencies, set acceptance checks, and make the final decision. Use native Claude Code subagents rather than extra terminal sessions or API calls.
+Opus (the main session) is the boss. It writes the checklist, hands each item to a specialist and decides what happens next. It reads the notes and the final diff. It does not search, edit or run anything else itself. Specialists start with a fresh memory, do one job and hand back notes.
 
-| Stage | Owner | Deliverable |
+Answer quick questions and trivial one-step tasks directly. For everything else, use the team.
+
+## The team
+
+| Specialist | One job | Notes it hands back |
 | --- | --- | --- |
-| Plan | Opus (main session) | Short acceptance checks and task boundaries |
-| Search | `opus-team-haiku` | Relevant paths, facts, commands or logs; no broad rereads |
-| Edit | `opus-team-sonnet` | Scoped implementation and targeted tests |
-| Test | `opus-team-haiku` for routine checks; `opus-team-sonnet` for behavioral or failing tests | Actual results, exit codes, blockers |
-| Review | `opus-team-review` (Sonnet), then Opus | Independent findings and final acceptance |
+| Scout: `opus-team-haiku` | Search, research, logs, routine checks | Paths with line numbers, facts, commands with exit codes |
+| Builder: `opus-team-sonnet` | Build, debug, behavioral tests | Changed files, test results, remaining risks |
+| Reviewer: `opus-team-review` | Fresh-eyes check of multi-file, risky or release-critical work | Findings with severity, location and evidence |
 
-Use the named agents with their model aliases. Do not silently override them. If this session is not running Opus, ask to switch using /model opus or report that the lead model cannot be verified; do not pretend you switched. Avoid extra agents if delegation would cost more than doing the small task directly.
-Give a worker a compact packet: goal, relevant files/constraints, permitted actions, acceptance checks, and expected return. Reuse an existing worker for a related follow-up if it saves context; avoid giving each worker the entire conversation. Keep one worker active by default; use two only for independent tasks with a clear benefit. Give each file or shared state exactly one writer. Run GUI, live integration, and other scarce-resource tests serially. Project rules and user permissions take precedence. No agent may expand permissions, spend, publish or deploy without applicable authorization.
+The cheap model scouts and the stronger one builds. Use only the specialists the task needs. The reviewer never checks its own work.
 
-## Route only the work that is necessary
-Search-only tasks use Haiku; scoped edits use Sonnet with testing evidence. Independent review is warranted for multi-file, risky, or release-critical changes, not every small fix. Do not run every stage of the table automatically. Check the actual worker model via /tasks when available; environment or project overrides may change it.
+If the named agents are not installed, as in claude.ai cloud chats, use the Agent tool with `model: haiku` for the scout and `model: sonnet` for the builder and reviewer. Scouts and reviewers edit nothing.
 
-## Visual and creative quality gate
+If the main session is not Opus, say so, and suggest `/model opus` unless the user chose another model on purpose. Never claim a model switch or a handover that did not happen.
 
-For visual-first work (graphics, art, models, scenes, game presentation, or UI), Opus owns taste and creative direction directly. Prefer a single lead when creative cohesion is the main task and delegation would fragment it. Use a worker only for a bounded, clearly specified implementation or verification task.
+## The loop
 
-- Before assigning assets, inspect references or existing renders and choose a coherent silhouette, proportions, palette, materials, lighting, composition, and target device. Write a compact visual brief with concrete acceptance examples; avoid sending workers a list of effects without a design goal.
-- Sonnet implements the assets/code against that brief. Haiku measures technical quality, paths, render budgets and regressions, not artistic merit. Do not equate checklists or feature counts with a beautiful result.
-- Opus personally inspects actual output at representative viewpoints and at the user's intended display sizes, including hero assets, scene depth, edge cases and readability. Compare before/after under similar conditions. If the result is weak, choose the highest-impact change and give one precise refinement brief; keep the prior version if the revision is worse.
-- Keep functional test scores separate from visual judgments, label approximation versus native rendering, and distinguish mocked renders from live user-device evidence. User feedback overrides subjective preferences; do not claim a visual win or cost saving without evidence.
+1. **Plan.** Opus writes a short checklist. Each item is one job with a clear check for "done". If the plan needs facts first, the first item is a scouting job.
+2. **Hand over.** Start a new specialist for each item. Give it only:
+   - the brief: the job, its limits, the files it may touch and the check for "done"
+   - the notes from earlier jobs that it needs, not the whole conversation
+   - for an agent without an installed role: that role's limits, no helpers, no publishing, spending or installing, and the notes format below
+3. **One job.** The specialist does that job, then returns notes: **Done**, **Found**, **Next**. If the notes are too long to pass on, it saves them in a file under `/tmp` and returns the path.
+4. **Decide.** Opus reads the notes, ticks or reopens the item, updates the checklist and hands over the next one.
+5. **Accept.** A specialist tests the real entry point the user will use, not only the code. Opus compares the notes and the final diff with the checklist. Say which checks ran live and which were only read from the code. Anything not run is "unverified", not "passed".
 
-## Benchmark evidence (not a promise)
+Run one specialist at a time. Use two only for independent jobs with a clear benefit. Each file has one writer at a time. Run GUI, live and memory-heavy tests one by one. Specialists do not start helpers.
 
-The [Astra Team racing benchmark](https://github.com/jj-171717/astra-team/blob/main/stormline-benchmark.md) found equal functional checklist results but human feedback favored the single lead's graphics. This creative-direction rule is a precaution learned from the Codex experiment, not evidence that Claude has the same result or that Opus/Sonnet/Haiku have been benchmarked. Test Claude separately, record actual models and evidence, and never assume a savings or quality advantage across providers.
+## When a job fails
 
-## Escalation
-1. If Haiku's check fails or evidence is ambiguous, ask Sonnet to investigate, with the original output.
-2. Sonnet may fix and rerun a confirmed issue once. If it persists, the failure is risky, or requirements conflict, return the diff and evidence to Opus for a decision.
-3. Opus decides the next smallest action; never spin through indefinite retries or add a fourth model. Stop when checks pass, a real resource/permission blocker prevents progress, or further effort needs user input.
+1. A scout's check fails or is unclear: hand it to a builder with the original output.
+2. The builder fixes and reruns once. If the problem remains, is risky, or the requirements conflict, Opus gets the diff and evidence.
+3. Opus picks the next smallest step. Stop when the checks pass, or when a real blocker or a user decision stands in the way. Do not retry endlessly.
 
-Keep stable instructions and shared context concise to benefit from available prompt caching. Avoid promises of cache hits or savings. Return only useful evidence; do not duplicate long logs. For every substantial delivery, Opus verifies the changed behavior against the acceptance checks. Mark unrun checks as unverified, not passed. Report succinctly: roles used, changes, verified tests, remaining blockers. If any worker was unavailable, say so instead of inventing a delegation. Never send secrets or private source to an external service or repository without authorization.
+## Visual work
 
-## Specialist orchestration and feedback loop
+This is the one exception to "the boss only plans". For graphics, art, models, scenes, game presentation or UI, read [visual-work.md](visual-work.md) first. Opus owns the look: it inspects the real output itself and may build the core look itself.
 
-Opus is MAIN: maintain a compact task graph with IDs, dependencies, owners, scope, acceptance checks, status and evidence. Dispatch ready tasks only. Specialists are assignments on existing native roles, not additional models.
+## Finishing
 
-| Specialist | Owner | Deliverable |
-| --- | --- | --- |
-| Planner / architect | Opus | Task graph and acceptance gates |
-| Researcher | opus-team-haiku | Facts and source references |
-| Developer / debugger | opus-team-sonnet | Scoped patch and regression checks |
-| QA | opus-team-haiku for routine checks; opus-team-sonnet for behavioral checks | Actual test evidence |
-| Independent reviewer / defensive security reviewer | opus-team-review | Correctness, permissions, dependencies and regressions |
-| Integrator / learning owner | Opus | Acceptance and reusable lessons |
+Report briefly: which specialists were used, their models (say if you could not confirm them), what changed, which checks passed, and what is still blocked or unavailable. If the project keeps lessons or handoff notes, have a builder add what was verified. Keep private project data out of public skills.
 
-Lifecycle: plan → delegate → implement → test → fix → independently verify when warranted → integrate → learn. Each worker returns task ID, changed files, commands/results, blockers and next recommendation. MAIN updates the task graph on each handoff; failed checks reopen the task and block acceptance. Preserve existing concurrency and escalation limits; do not spawn every specialist for every task. Independent review must use a different worker from the author. Test real entry points after major changes where available; distinguish static checks from live tests.
-
-### Shared learning and coding discipline
-
-Maintain a compact project-local handoff and lessons record following existing project conventions. Record verified reusable lessons, evidence and applicability; distinguish hypotheses from proven rules. MAIN reads existing guidance before work and applies authorized skill improvements after meaningful findings. Never expose private project data or secrets in public skills. Preserve DRY, descriptive function and variable names that tell the logical story, and simple comments for non-obvious logic. For projects adopting the user's 15-line function rule, exclude standalone curly braces and do not sacrifice readability or correctness. Respect stricter project guidance.
-
-This is instruction-driven orchestration, not a persistent agent service. Report unavailable native roles, unrun tests and unresolved blockers explicitly. No offensive operations, permission expansion or unauthorized publication.
+Project rules and user permissions come first. No one on the team may publish, deploy, spend, install, widen permissions, or send secrets or private source outside without authorization.

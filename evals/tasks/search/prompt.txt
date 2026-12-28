@@ -1,0 +1,9 @@
+Answer these questions about this codebase and its logs, and write the answers to answer.json in the current directory. Do not change anything else.
+
+1. payment_retry_limit: the value the application uses in production.
+2. session_timeout_seconds: the value the application uses in production.
+3. e4017_error_count: how many ERROR lines in logs/ have the code E4017.
+4. first_e4017_request_id: the request id of the earliest of those lines, by timestamp.
+5. legacy_checksum_callers: every Python file that calls legacy_checksum (not the file that defines it), as a sorted list of paths relative to the current directory.
+
+answer.json is one JSON object with exactly those five keys. Numbers are JSON numbers.
