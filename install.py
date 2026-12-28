@@ -11,7 +11,20 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 TEAM = 'opus-team'
-V1_HASHES = {'skills/opus-team/SKILL.md': '280572d113748fc16295bbb2c97639e98652fa90b91f193310626f3d787b0da7', 'agents/opus-team-haiku.md': '1fa4b4c7f3000d27bfe7919b4077843bdd195c51f07f38377df4f348b3eeec84', 'agents/opus-team-review.md': '8db0ee62495954c4ec6409dceb5c45359fe6242191e9500e8e510de31e5c1c4c', 'agents/opus-team-sonnet.md': 'e363212193559784275b2d94fb559db738a3e631f23f2930257dfe25265e7a28'}
+HOOK = 'hooks/opus-team-readonly.py'
+# Earlier released versions of each file, safe to upgrade even without a manifest.
+KNOWN_HASHES = {
+    'skills/opus-team/SKILL.md': {
+        '280572d113748fc16295bbb2c97639e98652fa90b91f193310626f3d787b0da7',
+        '8874f91ad74aa93543c568d7ad8bd1273dca7a03a70094cca09e60d811fde951',  # v1.1 zip
+        '81e5c4aff6837bf678a6fda0f38f3cce6bc2669f4bfb5b64fc4a8efb7335e83b',
+        'eee0af89e4c95941424c581255b90e2e9df0ed74fe990806e90887406819d1eb',
+        '883a132a28ef101a3ee307768764abfca8b5e99b89b09cc2182594e030e89d80',  # claude.ai copy
+    },
+    'agents/opus-team-haiku.md': {'1fa4b4c7f3000d27bfe7919b4077843bdd195c51f07f38377df4f348b3eeec84'},
+    'agents/opus-team-review.md': {'8db0ee62495954c4ec6409dceb5c45359fe6242191e9500e8e510de31e5c1c4c'},
+    'agents/opus-team-sonnet.md': {'e363212193559784275b2d94fb559db738a3e631f23f2930257dfe25265e7a28'},
+}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -42,7 +55,7 @@ def managed_changes(home, mapping):
         if dest.exists():
             old = dest.read_bytes()
             if old != data:
-                if digest(old) not in (previous.get(key), V1_HASHES.get(key)):
+                if digest(old) not in {previous.get(key), *KNOWN_HASHES.get(key, ())}:
                     raise ValueError(f"Locally customized or unknown file: {dest}")
                 changes[dest] = data
         else:
@@ -122,12 +135,13 @@ START = "<!-- opus-team:begin -->"
 END = "<!-- opus-team:end -->"
 BLOCK = f"""{START}
 ## Opus Team (default workflow)
-For substantial work in Claude Code, use the opus-team skill: Opus leads planning and final decisions; delegate discovery/routine checks to opus-team-haiku, implementation and behavioral tests to opus-team-sonnet, and independent review to opus-team-review. Escalate failed or ambiguous checks Haiku → Sonnet → Opus. For trivial tasks answer directly. Respect task scope, permissions, and project rules; avoid overlapping writes. Workers follow their assigned role and do not invoke the lead workflow recursively.
+For substantial work in Claude Code, use the opus-team skill: Opus only plans and decides; it hands each checklist item to a fresh specialist with a brief and the earlier notes: opus-team-haiku scouts and runs routine checks, opus-team-sonnet builds and tests, opus-team-review checks independently. Escalate failed or ambiguous checks Haiku → Sonnet → Opus. For trivial tasks answer directly. Respect task scope, permissions, and project rules; avoid overlapping writes. Workers follow their assigned role and do not invoke the lead workflow recursively.
 {END}"""
 
 def install(home: Path, keep_model: bool, dry_run: bool) -> None:
     home = home.expanduser().absolute()
-    mappings = {home / "skills/opus-team/SKILL.md": ROOT / "skills/opus-team/SKILL.md"}
+    files = ("skills/opus-team/SKILL.md", "skills/opus-team/visual-work.md", HOOK)
+    mappings = {home / name: ROOT / name for name in files}
     for role in ("opus-team-haiku", "opus-team-sonnet", "opus-team-review"):
         mappings[home / "agents" / f"{role}.md"] = ROOT / "agents" / f"{role}.md"
     changes = managed_changes(home, mappings)
@@ -153,6 +167,13 @@ def install(home: Path, keep_model: bool, dry_run: bool) -> None:
             changes[settings] = (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode()
     apply_changes(home, changes, dry_run)
 
+def note_hook_location(home: Path):
+    """The agents' hook command looks in CLAUDE_CONFIG_DIR or ~/.claude, not --claude-dir."""
+    home = home.expanduser().absolute()
+    hook_home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser().absolute()
+    if home.resolve() != hook_home.resolve():
+        print(f"Note: set CLAUDE_CONFIG_DIR to {home} when running Claude Code, or the read-only helpers' Bash will be blocked.")
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--claude-dir", type=Path, default=Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"))
@@ -161,6 +182,7 @@ def main():
     ns = parser.parse_args()
     try:
         install(ns.claude_dir, ns.keep_model, ns.dry_run)
+        note_hook_location(ns.claude_dir)
     except (OSError, ValueError) as e:
         parser.exit(1, f"Install stopped: {e}\n")
 
