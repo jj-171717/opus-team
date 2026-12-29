@@ -46,6 +46,14 @@ Run one specialist at a time. Use two only for independent jobs with a clear ben
 
 This is the one exception to "the boss only plans". For graphics, art, models, scenes, game presentation or UI, read [visual-work.md](visual-work.md) first. Opus owns the look: it inspects the real output itself and may build the core look itself.
 
+## Team update
+
+End every message to the user with a team update, also a progress note or a quick answer. It says what each of the three did since the last message:
+
+**Team:** Opus planned and checked the result. Sonnet built the menu. Haiku wasn't needed.
+
+Name all three every time. Give a model credit only for work it really did, and say so if you could not confirm which model ran.
+
 ## Finishing
 
 Report briefly: which specialists were used, their models (say if you could not confirm them), what changed, which checks passed, and what is still blocked or unavailable. If the project keeps lessons or handoff notes, have a builder add what was verified. Keep private project data out of public skills.
