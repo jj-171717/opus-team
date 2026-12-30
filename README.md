@@ -22,6 +22,26 @@ Restart/open Claude Code after installation. Run `/model` to confirm Opus and `/
 
 The workflow is instruction-driven, not a hard model-enforcement hook or API-cost guarantee. It uses Claude Code's existing subscription/provider and respects its usage limits; it does not obtain extra quota or enable pay-as-you-go. It avoids unnecessary subagents for trivial work. Actual caching and costs depend on the provider and workload.
 
+## Install as a plugin
+
+In Claude Code on your computer:
+
+```
+/plugin marketplace add jj-171717/opus-team
+/plugin install opus-team@opus-team
+```
+
+Cloud chats only get the plugin if it is added to your claude.ai account. If you uploaded an older copy of opus-team there, remove it to avoid duplicates. Likewise, if you already ran `install.py`, you will see the skill and helpers twice.
+
+The plugin ships two hooks, which need `python3` on your PATH:
+
+- **At session start** (also after `/clear` and compaction) it tells Claude to load the skill and to end every message with a `**Team:**` line.
+- **When Claude stops**, a message that does not end with that line, naming Opus, Sonnet and Haiku, is sent back once so Claude can add it.
+
+The limit: the check proves the line exists, not that it is true. Loading the skill is only an instruction, which Claude can miss.
+
+`install.py` does **not** install these two hooks. In the other direction, Claude Code ignores the `hooks:` field of agents loaded from a plugin, so the shell guard under [Read-only helpers](#read-only-helpers) applies only with `install.py`. With the plugin alone, the scout and the reviewer can run file-changing shell commands.
+
 ## Official documentation
 
 - [Claude Code skills](https://code.claude.com/docs/en/skills)

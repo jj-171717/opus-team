@@ -1,0 +1,9 @@
+{
+  "name": "opus-team",
+  "version": "1.2.0",
+  "description": "Runs multi-step Claude Code work as a team. Opus plans and decides, Haiku scouts and runs routine checks, and Sonnet builds, tests and reviews, each with a fresh memory and one job. Use for substantial coding, debugging, research, testing or review. Not for quick answers or one-step edits.",
+  "author": {
+    "name": "jj-171717"
+  },
+  "repository": "https://github.com/jj-171717/opus-team"
+}

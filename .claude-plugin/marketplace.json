@@ -1,0 +1,14 @@
+{
+  "name": "opus-team",
+  "description": "Opus plans, Haiku scouts, Sonnet builds and reviews, with a team line under every message.",
+  "owner": {
+    "name": "jj-171717"
+  },
+  "plugins": [
+    {
+      "name": "opus-team",
+      "source": "./",
+      "description": "Opus plans, Haiku scouts, Sonnet builds and reviews, with a team line under every message."
+    }
+  ]
+}
