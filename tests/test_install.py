@@ -122,6 +122,16 @@ class InstallerTests(unittest.TestCase):
         backup = next((self.home/"opus-team-backups").iterdir())
         self.assertEqual((backup/key).read_bytes(), old)
 
+    def test_previous_release_upgrades(self):
+        known = self.load_installer().KNOWN_HASHES["skills/opus-team/SKILL.md"]
+        released = subprocess.check_output(["git", "show", "c3ccb3a:skills/opus-team/SKILL.md"], cwd=INSTALL.parent)
+        self.assertIn(hashlib.sha256(released).hexdigest(), known)
+
+    def test_every_checked_file_is_installed(self):
+        self.assertEqual(self.run_install().returncode, 0)
+        for name in ("skills/opus-team/COORDINATION.md", "skills/opus-team/board.py"):
+            self.assertTrue((self.home/name).is_file(), name)
+
     def test_config_dir_note(self):
         other = dict(os.environ, CLAUDE_CONFIG_DIR=str(self.home.parent/"elsewhere"))
         self.assertIn("set CLAUDE_CONFIG_DIR", self.run_install("--dry-run", env=other).stdout)

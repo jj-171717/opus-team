@@ -21,6 +21,7 @@ KNOWN_HASHES = {
         '81e5c4aff6837bf678a6fda0f38f3cce6bc2669f4bfb5b64fc4a8efb7335e83b',
         'eee0af89e4c95941424c581255b90e2e9df0ed74fe990806e90887406819d1eb',
         '883a132a28ef101a3ee307768764abfca8b5e99b89b09cc2182594e030e89d80',  # claude.ai copy
+        '0d5dee482aacd156523f2fb47e7049ec508007a9feed699e8927fc3f0d665a3f',
     },
     'agents/opus-team-haiku.md': {'1fa4b4c7f3000d27bfe7919b4077843bdd195c51f07f38377df4f348b3eeec84'},
     'agents/opus-team-review.md': {'8db0ee62495954c4ec6409dceb5c45359fe6242191e9500e8e510de31e5c1c4c'},
@@ -141,7 +142,8 @@ For substantial work in Claude Code, use the opus-team skill: Opus only plans an
 
 def install(home: Path, keep_model: bool, dry_run: bool) -> None:
     home = home.expanduser().absolute()
-    files = ("skills/opus-team/SKILL.md", "skills/opus-team/board.py", "skills/opus-team/visual-work.md", HOOK)
+    files = ("skills/opus-team/SKILL.md", "skills/opus-team/board.py", "skills/opus-team/visual-work.md",
+             "skills/opus-team/COORDINATION.md", HOOK)
     mappings = {home / name: ROOT / name for name in files}
     for role in ("opus-team-haiku", "opus-team-sonnet", "opus-team-review"):
         mappings[home / "agents" / f"{role}.md"] = ROOT / "agents" / f"{role}.md"

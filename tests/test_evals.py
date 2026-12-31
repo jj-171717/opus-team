@@ -210,7 +210,8 @@ class RunnerTests(unittest.TestCase):
     def test_preflight_refuses_a_missing_or_different_install(self):
         cases = (("skills/opus-team/SKILL.md", None), ("skills/opus-team/visual-work.md", "old"),
                  ("agents/opus-team-haiku.md", None), ("agents/opus-team-review.md", "old"),
-                 ("agents/opus-team-sonnet.md", "old"), ("hooks/opus-team-readonly.py", None))
+                 ("agents/opus-team-sonnet.md", "old"), ("hooks/opus-team-readonly.py", None),
+                 ("skills/opus-team/board.py", "old"), ("skills/opus-team/COORDINATION.md", None))
         for name, content in cases:
             with self.subTest(name=name, content=content):
                 path = self.root / "home" / name
@@ -229,7 +230,7 @@ class RunnerTests(unittest.TestCase):
     def test_results_keep_installed_hashes_and_solo_needs_none(self):
         self.run_evals("--yes", "--tasks", "bug")
         installed = json.loads(self.out.read_text())["settings"]["installed"]
-        self.assertEqual(len(installed), 6)
+        self.assertEqual(len(installed), 8)
         for name, value in installed.items():
             source = (EVALS.parent / name).read_bytes()
             self.assertEqual(value, RUNNER["hashlib"].sha256(source).hexdigest())

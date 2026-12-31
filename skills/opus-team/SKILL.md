@@ -42,6 +42,14 @@ Run one specialist at a time. Use two only for independent jobs with a clear ben
 2. The builder fixes and reruns once. If the problem remains, is risky, or the requirements conflict, Opus gets the diff and evidence.
 3. Opus picks the next smallest step. Stop when the checks pass, or when a real blocker or a user decision stands in the way. Do not retry endlessly.
 
+## Research once
+
+Every new task that changes something gets one Scout job before the first build: approach, relevant docs, pitfalls and the tests to write, with sources. Name any source the scout had no tool or access to check. Pass those findings on. Do not search the same question again or add a second research agent.
+
+## Proof over claims
+
+Freeze the acceptance checks before building, and watch the new or reported failure fail. A skipped test proves nothing. After each fix run the focused test, then the full suite, and keep the last passing commit. The reviewer gets the diff and requirements without the builder's verdict, and tries counterexamples and cases that must fail. No score or opinion overrides a failed test. A simulation is not a real measurement, and estimated cost is not saved money.
+
 ## Visual work
 
 This is the one exception to "the boss only plans". For graphics, art, models, scenes, game presentation or UI, read [visual-work.md](visual-work.md) first. Opus owns the look: it inspects the real output itself and may build the core look itself.

@@ -18,7 +18,8 @@ import time
 EVALS = Path(__file__).resolve().parent
 REPO = EVALS.parent
 # What install.py copies into the Claude directory, apart from the guidance it merges.
-MANAGED = ("skills/opus-team/*.md", "agents/opus-team-*.md", "hooks/opus-team-readonly.py")
+MANAGED = ("skills/opus-team/*.md", "skills/opus-team/board.py",
+           "agents/opus-team-*.md", "hooks/opus-team-readonly.py")
 # Errors that every later run would hit too.
 FATAL = re.compile(r"authenticat|not logged in|please run /login|invalid api key|oauth token|"
                    r"usage limit|rate.?limit|hit your [\w -]*limit|credit balance|"
