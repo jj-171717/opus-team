@@ -15,6 +15,7 @@ HOOK = 'hooks/opus-team-readonly.py'
 # Earlier released versions of each file, safe to upgrade even without a manifest.
 KNOWN_HASHES = {
     'skills/opus-team/SKILL.md': {
+        '37e71e2329a4127d0bb83379ba62ee291eec4454d3d70abc52aa019ab059fbd8',
         '280572d113748fc16295bbb2c97639e98652fa90b91f193310626f3d787b0da7',
         '8874f91ad74aa93543c568d7ad8bd1273dca7a03a70094cca09e60d811fde951',  # v1.1 zip
         '81e5c4aff6837bf678a6fda0f38f3cce6bc2669f4bfb5b64fc4a8efb7335e83b',
@@ -140,7 +141,7 @@ For substantial work in Claude Code, use the opus-team skill: Opus only plans an
 
 def install(home: Path, keep_model: bool, dry_run: bool) -> None:
     home = home.expanduser().absolute()
-    files = ("skills/opus-team/SKILL.md", "skills/opus-team/visual-work.md", HOOK)
+    files = ("skills/opus-team/SKILL.md", "skills/opus-team/board.py", "skills/opus-team/visual-work.md", HOOK)
     mappings = {home / name: ROOT / name for name in files}
     for role in ("opus-team-haiku", "opus-team-sonnet", "opus-team-review"):
         mappings[home / "agents" / f"{role}.md"] = ROOT / "agents" / f"{role}.md"

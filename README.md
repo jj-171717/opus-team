@@ -48,3 +48,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 The installer recognizes earlier versions, including the claude.ai copy, keeps files you customized, backs up what it changes, and rolls back if a write fails. Check `/tasks` while helpers run to see their actual models.
+
+## Project coordination
+
+See [the local board guide](skills/opus-team/COORDINATION.md) for worktrees, checkpoints, live status and independent acceptance.

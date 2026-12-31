@@ -59,3 +59,15 @@ Name all three every time. Give a model credit only for work it really did, and 
 Report briefly: which specialists were used, their models (say if you could not confirm them), what changed, which checks passed, and what is still blocked or unavailable. If the project keeps lessons or handoff notes, have a builder add what was verified. Keep private project data out of public skills.
 
 Project rules and user permissions come first. No one on the team may publish, deploy, spend, install, widen permissions, or send secrets or private source outside without authorization.
+
+## Checkpoints for multi-stage Git tasks
+For complex work assign a fresh opus-team-sonnet as read-only planner to map dependencies,
+failure cases and tests. The lead makes the final decisions. Avoid duplicate planning.
+Use board.py beside this skill via a permitted builder for coordination. Consult
+COORDINATION.md in the source repository. Use status and history first. Add tasks
+with explicit owners, --file and --dep, then start independent writers with --worktree
+when authorized. Send each worker its own printed path. Record brief notes, token
+estimates and links to bugs or decisions. Require check on the clean candidate,
+independent review and approve by a distinct reviewer ID. On failure diagnose,
+repair and repeat up to three attempts. Retest integration. If Git, tool access or
+commit permission is unavailable, use manual notes and report unverified gates.
