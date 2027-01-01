@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install only the Opus Team user-level skill, agents and default guidance."""
 import argparse
+import runpy
 import hashlib
 import datetime
 import json
@@ -11,17 +12,19 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 TEAM = 'opus-team'
+RUNTIME = runpy.run_path(str(ROOT/'skills/opus-team/roster.py'))['RUNTIME']
 HOOK = 'hooks/opus-team-readonly.py'
 # Earlier released versions of each file, safe to upgrade even without a manifest.
 KNOWN_HASHES = {
     'skills/opus-team/SKILL.md': {
+        '0d5dee482aacd156523f2fb47e7049ec508007a9feed699e8927fc3f0d665a3f',
+        '02879a5ca96d8cb8b3e4b1f7efc66b6611e841eab66b9f01cf38fc926661225b',
         '37e71e2329a4127d0bb83379ba62ee291eec4454d3d70abc52aa019ab059fbd8',
         '280572d113748fc16295bbb2c97639e98652fa90b91f193310626f3d787b0da7',
         '8874f91ad74aa93543c568d7ad8bd1273dca7a03a70094cca09e60d811fde951',  # v1.1 zip
         '81e5c4aff6837bf678a6fda0f38f3cce6bc2669f4bfb5b64fc4a8efb7335e83b',
         'eee0af89e4c95941424c581255b90e2e9df0ed74fe990806e90887406819d1eb',
         '883a132a28ef101a3ee307768764abfca8b5e99b89b09cc2182594e030e89d80',  # claude.ai copy
-        '0d5dee482aacd156523f2fb47e7049ec508007a9feed699e8927fc3f0d665a3f',
     },
     'agents/opus-team-haiku.md': {'1fa4b4c7f3000d27bfe7919b4077843bdd195c51f07f38377df4f348b3eeec84'},
     'agents/opus-team-review.md': {'8db0ee62495954c4ec6409dceb5c45359fe6242191e9500e8e510de31e5c1c4c'},
@@ -137,13 +140,13 @@ START = "<!-- opus-team:begin -->"
 END = "<!-- opus-team:end -->"
 BLOCK = f"""{START}
 ## Opus Team (default workflow)
-For substantial work in Claude Code, use the opus-team skill: Opus only plans and decides; it hands each checklist item to a fresh specialist with a brief and the earlier notes: opus-team-haiku scouts and runs routine checks, opus-team-sonnet builds and tests, opus-team-review checks independently. Escalate failed or ambiguous checks Haiku → Sonnet → Opus. For trivial tasks answer directly. Respect task scope, permissions, and project rules; avoid overlapping writes. Workers follow their assigned role and do not invoke the lead workflow recursively.
+Use the opus-team skill for each new team task. Opus coordinates. Run one research pass through the existing scout before answering or implementing. Reuse its handoff. Follow the returned waves, require fresh regression tests and independent review for changes, and verify the tested commit. Never recursively delegate. Respect project instructions and permissions.
 {END}"""
 
 def install(home: Path, keep_model: bool, dry_run: bool) -> None:
     home = home.expanduser().absolute()
-    files = ("skills/opus-team/SKILL.md", "skills/opus-team/board.py", "skills/opus-team/visual-work.md",
-             "skills/opus-team/COORDINATION.md", HOOK)
+    support = ("SKILL.md","visual-work.md","COORDINATION.md","RESEARCH.md",*RUNTIME)
+    files = (HOOK,*(f"skills/opus-team/{item}" for item in support))
     mappings = {home / name: ROOT / name for name in files}
     for role in ("opus-team-haiku", "opus-team-sonnet", "opus-team-review"):
         mappings[home / "agents" / f"{role}.md"] = ROOT / "agents" / f"{role}.md"

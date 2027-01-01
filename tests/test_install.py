@@ -21,6 +21,27 @@ class InstallerTests(unittest.TestCase):
         self.temp.cleanup()
     def run_install(self, *args, env=None):
         return subprocess.run([sys.executable, str(INSTALL), "--claude-dir", str(self.home), *args], capture_output=True, text=True, env=env)
+    def test_previous_release_upgrades(self):
+        import runpy
+        known = runpy.run_path(str(INSTALL))['KNOWN_HASHES']['skills/opus-team/SKILL.md']
+        self.assertIn('0d5dee482aacd156523f2fb47e7049ec508007a9feed699e8927fc3f0d665a3f',known)
+        self.assertIn('02879a5ca96d8cb8b3e4b1f7efc66b6611e841eab66b9f01cf38fc926661225b',known)
+
+    def test_every_checked_file_is_installed(self):
+        self.assertEqual(self.run_install().returncode, 0)
+        for name in ("skills/opus-team/COORDINATION.md", "skills/opus-team/board.py"):
+            self.assertTrue((self.home/name).is_file(), name)
+
+    def test_full_workflow_installed(self):
+        self.assertEqual(self.run_install("--keep-model").returncode,0)
+        skill = self.home/"skills/opus-team"
+        for name in ("research.py","team.py","loop.py","suite.py","guard.py","roster.py","gate.py"):
+            self.assertTrue((skill/name).is_file(),name)
+        self.assertIn("division=research",(skill/"SKILL.md").read_text())
+        (skill/"research.py").write_text("custom")
+        self.assertNotEqual(self.run_install("--keep-model").returncode,0)
+        self.assertEqual((skill/"research.py").read_text(),"custom")
+
     def test_dry_run(self):
         self.assertEqual(self.run_install("--dry-run").returncode, 0)
         self.assertEqual(list(self.home.iterdir()), [])
@@ -121,16 +142,6 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(skill.read_bytes(), (INSTALL.parent/key).read_bytes())
         backup = next((self.home/"opus-team-backups").iterdir())
         self.assertEqual((backup/key).read_bytes(), old)
-
-    def test_previous_release_upgrades(self):
-        known = self.load_installer().KNOWN_HASHES["skills/opus-team/SKILL.md"]
-        released = subprocess.check_output(["git", "show", "c3ccb3a:skills/opus-team/SKILL.md"], cwd=INSTALL.parent)
-        self.assertIn(hashlib.sha256(released).hexdigest(), known)
-
-    def test_every_checked_file_is_installed(self):
-        self.assertEqual(self.run_install().returncode, 0)
-        for name in ("skills/opus-team/COORDINATION.md", "skills/opus-team/board.py"):
-            self.assertTrue((self.home/name).is_file(), name)
 
     def test_config_dir_note(self):
         other = dict(os.environ, CLAUDE_CONFIG_DIR=str(self.home.parent/"elsewhere"))

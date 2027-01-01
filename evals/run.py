@@ -18,8 +18,11 @@ import time
 EVALS = Path(__file__).resolve().parent
 REPO = EVALS.parent
 # What install.py copies into the Claude directory, apart from the guidance it merges.
-MANAGED = ("skills/opus-team/*.md", "skills/opus-team/board.py",
-           "agents/opus-team-*.md", "hooks/opus-team-readonly.py")
+RUNTIME = runpy.run_path(str(REPO/'skills/opus-team/roster.py'))['RUNTIME']
+SUPPORT = ('SKILL.md','visual-work.md','COORDINATION.md','RESEARCH.md',*RUNTIME)
+MANAGED = (*(f'skills/opus-team/{name}' for name in SUPPORT),
+           'agents/opus-team-haiku.md','agents/opus-team-sonnet.md',
+           'agents/opus-team-review.md','hooks/opus-team-readonly.py')
 # Errors that every later run would hit too.
 FATAL = re.compile(r"authenticat|not logged in|please run /login|invalid api key|oauth token|"
                    r"usage limit|rate.?limit|hit your [\w -]*limit|credit balance|"
@@ -237,7 +240,7 @@ def parse_args(argv):
 def check_installed(home):
     """Return {file: sha256} of the installed team, or stop if it is not this repository's."""
     hashes, wrong = {}, []
-    for source in sorted(path for pattern in MANAGED for path in REPO.glob(pattern)):
+    for source in (REPO/path for path in MANAGED):
         name = source.relative_to(REPO).as_posix()
         try:
             installed = (home / name).read_bytes()

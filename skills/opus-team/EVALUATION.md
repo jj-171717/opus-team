@@ -1,0 +1,82 @@
+# How to assess Opus Team
+
+Treat version 4.0.0 as a tooling release. Live outcomes require measured trials.
+Use the real team's configuration. Never start a paid comparison automatically.
+Only use measured USD. Token counts alone cannot qualify the cost target.
+
+1. Freeze 30 unseen tasks from real projects before tuning. Use six each for bug
+   fixes, cross-file features, mobile performance, game economy and regression review.
+   Lock starting revisions, device profiles, hidden checks and timeouts. Keep a
+   separate development set. Use bench.py only for a smoke test.
+2. Compare Opus Team with the previous version and the same lead alone for
+   diagnostics. For the strict Opus gate use a matching archived Opus reference
+   with the same starting revision and checks. Label the candidate hybrid.
+   If a matched reference is unavailable, state that the comparison is unknown.
+3. Run three clean trials per task and arm in randomized order. Log model IDs,
+   effort, commits, tool permissions, retries, elapsed time, token counts, provider
+   cost and test output. Disable global overrides. Count timeouts as failures.
+4. Blind reviewers to the arm. Score correctness 60, regressions 20, maintainability
+   10 and task-specific user experience 10. Critical regressions score zero.
+   Average repeats per task. Report paired score differences, first-pass success,
+   median cost per accepted task and p95 time. Bootstrap paired tasks 10,000 times.
+5. Call performance comparable only if the lower 95% confidence bound on the mean
+   score difference versus Opus is at least -3 points, with no critical regressions.
+   Report exceeding Opus only if that lower bound is positive. Separately target
+   half the measured cost per accepted task. Never infer subscription savings.
+6. On the development set remove planner, engineer and auditor one at a time.
+   Keep the cheapest routing that preserves quality. Investigate red tests,
+   missed edge cases and reviewer disagreement. Recheck on fresh held-out tasks.
+
+## Numeric screening
+
+Use the paired CSV format below with these columns also on every row:
+critical (0 or 1), tests (pass or fail, from the hidden checks) and revision (the
+frozen starting commit, identical across a task). A row with a failed test cannot
+be accepted, whatever its score. Use hybrid for the candidate version, opus for archived matching results.
+Run python3 skills/opus-team/gate.py paired.csv on 30 distinct tasks with three matched repetitions
+each. The script resamples task means 10,000 times with a fixed seed, evaluates
+the lower percentile bound against -3 points, rejects any candidate critical
+regression and requires total USD per accepted task below 50% of the reference.
+Include costs of failed runs. Verify blinded grading, provenance, category mix,
+identical conditions and real model identity separately before any parity claim.
+Synthetic unit tests are only checks of this calculation.
+
+## Benchmark replay
+
+`python3 -B skills/opus-team/gate.py paired.csv` evaluates all 90 matched trials offline. Use
+`task,trial,arm,score,usd,accepted,critical,tests,revision` as columns. The optional columns
+`seconds,retries` enable p95 latency and first-pass acceptance. When included,
+supply values for every row. Each task and trial needs one hybrid and one opus
+record. A critical regression must score zero and have accepted set to 0.
+Record failures and their costs. This runner does not contact a provider.
+
+A parity claim needs models_verified true in the report, which only the archive
+mode below sets. A plain CSV run cannot show which models ran.
+
+For an archive of existing results, use
+`python3 -B skills/opus-team/gate.py grades.csv --results /path/to/private-results`. Supply
+`task,trial,arm,score,accepted,critical,tests,revision,result_file` and optionally `retries`.
+Each result_file is a distinct JSON filename directly in the specified folder.
+Use one fresh session per arm per trial, with the whole cost including retries.
+The reader uses type (result), session_id, is_error, total_cost_usd, duration_ms and modelUsage. Opus sessions must include an Opus
+model. Opus Team sessions must include Opus and use only Opus, Sonnet and Haiku. Verify independently that helpers actually participated.
+It does not print prompts or completions. Never commit private session files.
+Do not mix aggregate session totals with separate child sessions. If unable to
+attribute totals reliably, leave the comparison unverified.
+
+- Exit 0 means the supplied numbers met the quality, cost and critical-issue gates.
+- Exit 1 means a measured threshold failed. Inspect failed_gates in the JSON report.
+- Exit 2 means the input could not establish a comparison. Check IDs, pairs,
+  required fields and numeric values. No score is inferred from missing evidence.
+
+The report includes the paired score difference and its bootstrap interval,
+cost ratio, per-arm means and cost per accepted task. It cannot verify grading
+independence, model identity, sample representativeness or subscription usage.
+
+For a **release evaluation** with a complete reviewed dataset, add
+`"extra": {"benchmark": ["python3","-B","skills/opus-team/gate.py","paired.csv"]}` to your
+project's test plan alongside the other checks. Include paired.csv under protect
+and use only results for the evaluated candidate. A different candidate needs
+fresh evidence and a separately reviewed release evaluation. Never reuse
+scores from the previous revision as evidence for a new one. Without measured
+results run development tests only and make no parity claim.
